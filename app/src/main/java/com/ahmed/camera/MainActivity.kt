@@ -154,7 +154,7 @@ class MainActivity : AppCompatActivity() {
         }
         mainPreview = FrameLayout(this)
         mainPreview.addView(preview, FrameLayout.LayoutParams(-1, -1))
-        val gridOverlay = GridOverlay(this).apply { enabled = grid }
+        val gridOverlay = GridOverlay(this).apply { gridVisible = grid }
         mainPreview.addView(gridOverlay, FrameLayout.LayoutParams(-1, -1))
         mainPreview.tag = gridOverlay
         focusReticle = FocusReticle(this)
@@ -601,7 +601,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun setGrid(enabled: Boolean) {
         grid = enabled
-        (mainPreview.tag as? GridOverlay)?.enabled = enabled
+        (mainPreview.tag as? GridOverlay)?.gridVisible = enabled
         mainPreview.invalidate()
         prefs.edit().putBoolean("grid", enabled).apply()
     }
@@ -832,7 +832,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private class GridOverlay(context: android.content.Context) : View(context) {
-        var enabled = false
+        var gridVisible = false
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0x99FFFFFF.toInt()
             strokeWidth = 1.2f
@@ -840,7 +840,7 @@ class MainActivity : AppCompatActivity() {
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            if (!enabled) return
+            if (!gridVisible) return
             for (i in 1..2) {
                 canvas.drawLine(width * i / 3f, 0f, width * i / 3f, height.toFloat(), paint)
                 canvas.drawLine(0f, height * i / 3f, width.toFloat(), height * i / 3f, paint)
