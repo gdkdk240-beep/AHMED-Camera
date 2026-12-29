@@ -7,10 +7,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip project
+      - name: Unzip and fix
         run: |
           unzip -o AHMEDCamera-Android-Project.zip -d extracted
-          find extracted -maxdepth 3 -type f | head -50
+          F=$(find extracted -name MainActivity.kt | head -1)
+          sed -i '/^import android.hardware.Camera$/d' "$F"
+          sed -n '1,50p' "$F"
+          echo '---LINE290---'
+          sed -n '290,305p' "$F"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -21,7 +25,6 @@ jobs:
       - name: Build
         run: |
           DIR=$(dirname $(find extracted -name settings.gradle -o -name settings.gradle.kts | head -1))
-          echo "Project dir: $DIR"
           cd "$DIR"
           gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
