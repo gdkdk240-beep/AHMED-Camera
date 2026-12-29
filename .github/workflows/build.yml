@@ -1,33 +1,54 @@
-name: Build APK
+name: Build Alpha 7 Pro APK
+
 on:
-  workflow_dispatch:
   push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Unzip and fix
-        run: |
-          unzip -o AHMEDCamera-Android-Project.zip -d extracted
-          F=$(find extracted -name MainActivity.kt | head -1)
-          sed -i '/^import android.hardware.Camera$/d' "$F"
-          sed -n '1,50p' "$F"
-          echo '---LINE290---'
-          sed -n '290,305p' "$F"
-      - uses: actions/setup-java@v4
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
-      - name: Build
+          gradle-version: "8.9"
+
+      - name: Build debug APK
+        run: gradle --no-daemon clean assembleDebug
+
+      - name: Prepare release asset
+        run: cp app/build/outputs/apk/debug/app-debug.apk alpha-7-pro.apk
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpha-7-pro-apk
+          path: alpha-7-pro.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          DIR=$(dirname $(find extracted -name settings.gradle -o -name settings.gradle.kts | head -1))
-          cd "$DIR"
-          gradle assembleDebug --stacktrace
-      - uses: actions/upload-artifact@v4
-        with:
-          name: AHMED-Camera-APK
-          path: '**/*.apk'
+          tag="${GITHUB_REF_NAME}"
+          gh release view "$tag" >/dev/null 2>&1 || \
+            gh release create "$tag" --title "Alpha 7 Pro $tag" --notes "Installable debug-signed APK for Android 8.0 and newer."
+          gh release upload "$tag" alpha-7-pro.apk --clobber
